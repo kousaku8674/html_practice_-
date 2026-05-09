@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>業務フロー仕様書 — Capital Expenditure Approval Process | Macquarie University</title>
+  <style>
+    :root {
+      --mq-red: #C4162A;
+      --mq-dark: #1A1A1A;
+      --mq-gray: #4A4A4A;
+      --mq-light: #F5F5F5;
+      --mq-border: #D9D9D9;
+      --mq-blue: #0068B3;
+      --mq-green: #2E7D32;
+      --mq-amber: #E65100;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      color: var(--mq-dark);
+      background: #fff;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* ── Header ── */
+    .doc-header {
+      border-top: 6px solid var(--mq-red);
+      padding: 24px 0 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .doc-header .logo-block { display: flex; flex-direction: column; gap: 4px; }
+    .doc-header .logo-block .university { font-size: 20px; font-weight: 700; color: var(--mq-red); }
+    .doc-header .logo-block .dept { font-size: 12px; color: var(--mq-gray); }
+    .doc-meta { font-size: 11px; color: var(--mq-gray); text-align: right; line-height: 1.8; }
+    .doc-meta strong { color: var(--mq-dark); }
+
+    h1.doc-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--mq-dark);
+      margin: 20px 0 4px;
+    }
+    .doc-subtitle {
+      font-size: 13px;
+      color: var(--mq-gray);
+      margin-bottom: 24px;
+    }
+
+    /* ── Section ── */
+    section { margin-bottom: 36px; }
+    h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--mq-red);
+      border-bottom: 2px solid var(--mq-border);
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mq-dark);
+      margin: 16px 0 8px;
+    }
+    p { line-height: 1.7; color: var(--mq-gray); margin-bottom: 8px; }
+
+    /* ── Info grid ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .info-card {
+      background: var(--mq-light);
+      border: 1px solid var(--mq-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+    .info-card .label { font-size: 10px; text-transform: uppercase; color: var(--mq-gray); letter-spacing: 0.08em; }
+    .info-card .value { font-size: 14px; font-weight: 600; color: var(--mq-dark); margin-top: 2px; }
+
+    /* ── Status badge ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-draft    { background: #FFF3E0; color: var(--mq-amber); }
+    .badge-approved { background: #E8F5E9; color: var(--mq-green); }
+    .badge-review   { background: #E3F2FD; color: var(--mq-blue); }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    thead th {
+      background: var(--mq-dark);
+      color: #fff;
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+    }
+    tbody tr:nth-child(even) { background: var(--mq-light); }
+    tbody td { padding: 7px 10px; border-bottom: 1px solid var(--mq-border); vertical-align: top; }
+    .td-center { text-align: center; }
+
+    /* ── Flow Diagram (SVG) ── */
+    .flow-container {
+      background: #FAFAFA;
+      border: 1px solid var(--mq-border);
+      border-radius: 8px;
+      padding: 24px;
+      overflow-x: auto;
+    }
+    .flow-svg { display: block; margin: 0 auto; }
+
+    /* Nodes */
+    .node-start  { fill: var(--mq-red);  }
+    .node-end    { fill: var(--mq-dark); }
+    .node-action { fill: var(--mq-blue); }
+    .node-review { fill: #7B1FA2; }
+    .node-gate   { fill: var(--mq-amber); }
+    .node-text   { fill: #fff; font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; font-weight: 600; }
+    .node-label  { fill: var(--mq-gray); font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; }
+    .edge        { stroke: #999; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .edge-yes    { stroke: var(--mq-green); stroke-width: 1.5; fill: none; marker-end: url(#arrow-yes); }
+    .edge-no     { stroke: #E53935; stroke-width: 1.5; fill: none; marker-end: url(#arrow-no); }
+    .edge-label  { fill: var(--mq-gray); font-family: 'Segoe UI', Arial, sans-serif; font-size: 10px; font-style: italic; }
+
+    /* ── Threshold Slider ── */
+    .interactive-box {
+      background: #F8F9FF;
+      border: 1px solid #C5CAE9;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-top: 12px;
+    }
+    .interactive-box h3 { margin-top: 0; color: var(--mq-blue); }
+    .slider-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+    .slider-row label { font-size: 12px; color: var(--mq-gray); min-width: 130px; }
+    input[type=range] { flex: 1; accent-color: var(--mq-red); }
+    .slider-val {
+      min-width: 90px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--mq-dark);
+      background: #fff;
+      border: 1px solid var(--mq-border);
+      border-radius: 4px;
+      padding: 2px 8px;
+      text-align: right;
+    }
+    #approval-result {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* ── Roles ── */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .role-card {
+      border: 1px solid var(--mq-border);
+      border-left: 4px solid;
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .role-card.finance   { border-left-color: var(--mq-blue); }
+    .role-card.mgmt      { border-left-color: var(--mq-red); }
+    .role-card.legal     { border-left-color: #7B1FA2; }
+    .role-card.exec      { border-left-color: var(--mq-dark); }
+    .role-card .role-title { font-weight: 600; font-size: 13px; }
+    .role-card .role-dept  { font-size: 11px; color: var(--mq-gray); margin-top: 2px; }
+
+    /* ── Revision History ── */
+    .rev-table thead th { background: #424242; }
+
+    /* ── Footer ── */
+    .doc-footer {
+      margin-top: 40px;
+      border-top: 1px solid var(--mq-border);
+      padding-top: 12px;
+      font-size: 11px;
+      color: #aaa;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media print {
+      .interactive-box input[type=range] { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     HEADER
+════════════════════════════════════════ -->
+<header class="doc-header">
+  <div class="logo-block">
+    <span class="university">Macquarie University</span>
+    <span class="dept">Finance & Corporate Services — Corporate Finance Division</span>
+  </div>
+  <div class="doc-meta">
+    <strong>Doc ID:</strong> MQ-CF-BPD-2024-001<br>
+    <strong>Version:</strong> 1.2<br>
+    <strong>Status:</strong> <span class="badge badge-review">Under Review</span><br>
+    <strong>Last Updated:</strong> 2024-11-15<br>
+    <strong>Owner:</strong> CFO Office
+  </div>
+</header>
+
+<h1 class="doc-title">Capital Expenditure Approval Process</h1>
+<p class="doc-subtitle">業務フロー仕様書 — 設備投資稟議プロセス（フェイクデータ使用）</p>
+
+<!-- ═══════════════════════════════════════
+     1. OVERVIEW
+════════════════════════════════════════ -->
+<section>
+  <h2>1. Overview / 概要</h2>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">Process Name</div>
+      <div class="value">CapEx Approval Flow</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Department</div>
+      <div class="value">Corporate Finance</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Trigger</div>
+      <div class="value">New CapEx Request</div>
+    </div>
+    <div class="info-card">
+      <div class="label">SLA (Target)</div>
+      <div class="value">10 Business Days</div>
+    </div>
+    <div class="info-card">
+      <div class="label">System</div>
+      <div class="value">Finance ERP (Oracle)</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Frequency</div>
+      <div class="value">On-demand / Monthly batch</div>
+    </div>
+  </div>
+
+  <p>
+    本プロセスは、マッコリー大学における設備投資（Capital Expenditure / CapEx）の稟議・承認フローを定義します。
+    申請金額に応じて承認権限が段階的に委譲されており、一定額以上はCFO・VCの決裁が必要となります。
+  </p>
+</section>
+
+<!-- ═══════════════════════════════════════
+     2. ROLES & RESPONSIBILITIES
+════════════════════════════════════════ -->
+<section>
+  <h2>2. Roles &amp; Responsibilities / 関係者と役割</h2>
+  <div class="roles-grid">
+    <div class="role-card finance">
+      <div class="role-title">Budget Requester（予算申請者）</div>
+      <div class="role-dept">Faculty / Business Unit</div>
+    </div>
+    <div class="role-card finance">
+      <div class="role-title">Finance Business Partner（FBP）</div>
+      <div class="role-dept">Corporate Finance Division</div>
+    </div>
+    <div class="role-card mgmt">
+      <div class="role-title">Budget Manager（予算管理責任者）</div>
+      <div class="role-dept">Faculty Finance Manager</div>
+    </div>
+    <div class="role-card mgmt">
+      <div class="role-title">Chief Financial Officer（CFO）</div>
+      <div class="role-dept">Executive / CFO Office</div>
+    </div>
+    <div class="role-card legal">
+      <div class="role-title">Procurement &amp; Legal Review</div>
+      <div class="role-dept">Procurement Services</div>
+    </div>
+    <div class="role-card exec">
+      <div class="role-title">Vice-Chancellor（VC）</div>
+      <div class="role-dept">Executive Office</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     3. APPROVAL THRESHOLDS
+════════════════════════════════════════ -->
+<section>
+  <h2>3. Approval Authority Matrix / 承認権限マトリクス</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Amount (AUD)</th>
+        <th>Level 1<br>Budget Manager</th>
+        <th>Level 2<br>Finance BP</th>
+        <th>Level 3<br>CFO</th>
+        <th>Level 4<br>Vice-Chancellor</th>
+        <th>Procurement Review</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Up to $10,000</td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center">—</td>
+        <td class="td-center">—</td>
+        <td class="td-center">—</td>
+        <td class="td-center">—</td>
+      </tr>
+      <tr>
+        <td>$10,001 – $50,000</td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center">—</td>
+        <td class="td-center">—</td>
+        <td class="td-center">—</td>
+      </tr>
+      <tr>
+        <td>$50,001 – $250,000</td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center">—</td>
+        <td class="td-center"><span class="badge badge-review">✓ Review</span></td>
+      </tr>
+      <tr>
+        <td>Over $250,000</td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+        <td class="td-center"><span class="badge badge-approved">✓ Required</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Interactive Threshold Checker -->
+  <div class="interactive-box">
+    <h3>承認レベル確認ツール（インタラクティブ）</h3>
+    <p style="font-size:12px; color:var(--mq-gray); margin-bottom:8px;">
+      申請金額をスライドすると、必要な承認レベルがリアルタイムで表示されます。
+    </p>
+    <div class="slider-row">
+      <label>申請金額 (AUD)</label>
+      <input type="range" id="capex-slider" min="1000" max="500000" step="1000" value="25000"
+             oninput="updateApproval(this.value)" />
+      <span class="slider-val" id="slider-display">$25,000</span>
+    </div>
+    <div id="approval-result"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     4. PROCESS FLOW DIAGRAM
+════════════════════════════════════════ -->
+<section>
+  <h2>4. Business Flow Diagram / 業務フロー図</h2>
+  <div class="flow-container">
+    <svg class="flow-svg" width="860" height="620" viewBox="0 0 860 620"
+         xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow"     markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#999"/>
+        </marker>
+        <marker id="arrow-yes" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#2E7D32"/>
+        </marker>
+        <marker id="arrow-no"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 z" fill="#E53935"/>
+        </marker>
+      </defs>
+
+      <!-- Lane backgrounds -->
+      <rect x="0"   y="50" width="215" height="560" fill="#FFF8F8" stroke="#EEE" stroke-width="1"/>
+      <rect x="215" y="50" width="215" height="560" fill="#F8F8FF" stroke="#EEE" stroke-width="1"/>
+      <rect x="430" y="50" width="215" height="560" fill="#F8FFF8" stroke="#EEE" stroke-width="1"/>
+      <rect x="645" y="50" width="215" height="560" fill="#FFFDF0" stroke="#EEE" stroke-width="1"/>
+
+      <!-- Lane headers -->
+      <rect x="0"   y="50" width="215" height="30" fill="#C4162A" rx="0"/>
+      <rect x="215" y="50" width="215" height="30" fill="#0068B3" rx="0"/>
+      <rect x="430" y="50" width="215" height="30" fill="#2E7D32" rx="0"/>
+      <rect x="645" y="50" width="215" height="30" fill="#4A4A4A" rx="0"/>
+
+      <text x="107" y="70" class="node-text" text-anchor="middle">Requester</text>
+      <text x="322" y="70" class="node-text" text-anchor="middle">Finance BP</text>
+      <text x="537" y="70" class="node-text" text-anchor="middle">CFO Office</text>
+      <text x="752" y="70" class="node-text" text-anchor="middle">VC / Exec</text>
+
+      <!-- ── Node 1: Start ── -->
+      <ellipse cx="107" cy="120" rx="60" ry="22" class="node-start"/>
+      <text x="107" y="125" class="node-text" text-anchor="middle">START</text>
+      <text x="107" y="156" class="node-label" text-anchor="middle">CapEx需要発生</text>
+
+      <!-- ── Node 2: Prepare Request ── -->
+      <rect x="37" y="175" width="140" height="40" rx="6" class="node-action"/>
+      <text x="107" y="191" class="node-text" text-anchor="middle">Prepare</text>
+      <text x="107" y="205" class="node-text" text-anchor="middle">CapEx Form</text>
+      <text x="107" y="228" class="node-label" text-anchor="middle">稟議書作成・添付資料準備</text>
+
+      <!-- ── Node 3: Submit ── -->
+      <rect x="37" y="250" width="140" height="40" rx="6" class="node-action"/>
+      <text x="107" y="266" class="node-text" text-anchor="middle">Submit to</text>
+      <text x="107" y="280" class="node-text" text-anchor="middle">Finance BP</text>
+
+      <!-- ── Node 4: FBP Review ── -->
+      <rect x="252" y="250" width="140" height="40" rx="6" class="node-review"/>
+      <text x="322" y="266" class="node-text" text-anchor="middle">FBP Reviews</text>
+      <text x="322" y="280" class="node-text" text-anchor="middle">&amp; Validates</text>
+      <text x="322" y="304" class="node-label" text-anchor="middle">財務妥当性・予算残高確認</text>
+
+      <!-- ── Gate A: Budget Available? ── -->
+      <polygon points="322,330 372,355 322,380 272,355" fill="#E65100"/>
+      <text x="322" y="352" class="node-text" text-anchor="middle">Budget</text>
+      <text x="322" y="366" class="node-text" text-anchor="middle">Available?</text>
+
+      <!-- No → back to requester -->
+      <line x1="272" y1="355" x2="107" y2="355" class="edge-no"/>
+      <line x1="107" y1="355" x2="107" y2="290" class="edge-no"/>
+      <text x="185" y="348" class="edge-label" text-anchor="middle">No / 却下</text>
+
+      <!-- ── Gate B: Amount > $50k? ── -->
+      <polygon points="322,410 372,435 322,460 272,435" fill="#1565C0"/>
+      <text x="322" y="432" class="node-text" text-anchor="middle">Amount</text>
+      <text x="322" y="446" class="node-text" text-anchor="middle">&gt; $50k?</text>
+
+      <!-- ── Node 5: CFO Review ── -->
+      <rect x="467" y="415" width="140" height="40" rx="6" class="node-review"/>
+      <text x="537" y="431" class="node-text" text-anchor="middle">CFO Reviews</text>
+      <text x="537" y="445" class="node-text" text-anchor="middle">&amp; Signs Off</text>
+      <text x="537" y="469" class="node-label" text-anchor="middle">戦略整合性・ROI評価</text>
+
+      <!-- ── Gate C: Amount > $250k? ── -->
+      <polygon points="537,490 587,515 537,540 487,515" fill="#4A148C"/>
+      <text x="537" y="512" class="node-text" text-anchor="middle">Amount</text>
+      <text x="537" y="526" class="node-text" text-anchor="middle">&gt; $250k?</text>
+
+      <!-- ── Node 6: VC Approval ── -->
+      <rect x="682" y="495" width="140" height="40" rx="6" class="node-review"/>
+      <text x="752" y="511" class="node-text" text-anchor="middle">VC / Council</text>
+      <text x="752" y="525" class="node-text" text-anchor="middle">Approves</text>
+
+      <!-- ── Node 7: Purchase Order ── -->
+      <rect x="467" y="560" width="140" height="40" rx="6" class="node-action"/>
+      <text x="537" y="576" class="node-text" text-anchor="middle">Issue PO &amp;</text>
+      <text x="537" y="590" class="node-text" text-anchor="middle">Notify Requester</text>
+
+      <!-- ── Node 8: End ── -->
+      <ellipse cx="107" cy="580" rx="60" ry="22" class="node-end"/>
+      <text x="107" y="585" class="node-text" text-anchor="middle">END</text>
+
+      <!-- ── Edges ── -->
+      <!-- Start → Prepare -->
+      <line x1="107" y1="142" x2="107" y2="175" class="edge"/>
+      <!-- Prepare → Submit -->
+      <line x1="107" y1="215" x2="107" y2="250" class="edge"/>
+      <!-- Submit → FBP -->
+      <line x1="177" y1="270" x2="252" y2="270" class="edge"/>
+      <!-- FBP → Gate A -->
+      <line x1="322" y1="290" x2="322" y2="330" class="edge"/>
+      <!-- Gate A Yes → Gate B -->
+      <line x1="322" y1="380" x2="322" y2="410" class="edge-yes"/>
+      <text x="330" y="398" class="edge-label">Yes</text>
+      <!-- Gate B No (≤$50k) → PO -->
+      <line x1="272" y1="435" x2="252" y2="435" class="edge-yes"/>
+      <line x1="252" y1="435" x2="252" y2="580" class="edge-yes"/>
+      <line x1="252" y1="580" x2="467" y2="580" class="edge-yes"/>
+      <text x="240" y="430" class="edge-label" text-anchor="end">≤$50k</text>
+      <!-- Gate B Yes → CFO -->
+      <line x1="372" y1="435" x2="467" y2="435" class="edge-yes"/>
+      <text x="420" y="428" class="edge-label" text-anchor="middle">&gt;$50k</text>
+      <!-- CFO → Gate C -->
+      <line x1="537" y1="455" x2="537" y2="490" class="edge"/>
+      <!-- Gate C No → PO -->
+      <line x1="537" y1="540" x2="537" y2="560" class="edge-yes"/>
+      <text x="545" y="553" class="edge-label">≤$250k</text>
+      <!-- Gate C Yes → VC -->
+      <line x1="587" y1="515" x2="682" y2="515" class="edge-yes"/>
+      <text x="635" y="508" class="edge-label">&gt;$250k</text>
+      <!-- VC → PO -->
+      <line x1="752" y1="535" x2="752" y2="580" class="edge"/>
+      <line x1="752" y1="580" x2="607" y2="580" class="edge"/>
+      <!-- PO → End -->
+      <line x1="467" y1="580" x2="167" y2="580" class="edge"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     5. PROCESS STEPS
+════════════════════════════════════════ -->
+<section>
+  <h2>5. Process Step Details / ステップ詳細</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Step Name</th>
+        <th>Owner</th>
+        <th>Input</th>
+        <th>Output</th>
+        <th>SLA</th>
+        <th>System</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Prepare CapEx Request Form</td>
+        <td>Budget Requester</td>
+        <td>Business need, cost estimates</td>
+        <td>Completed CapEx Form + supporting docs</td>
+        <td>—</td>
+        <td>Oracle ERP</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Submit to Finance BP</td>
+        <td>Budget Requester</td>
+        <td>CapEx Form</td>
+        <td>Workflow notification sent</td>
+        <td>Same day</td>
+        <td>Oracle ERP</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Finance BP Validation</td>
+        <td>Finance BP</td>
+        <td>CapEx Form, budget data</td>
+        <td>Validated form, budget check result</td>
+        <td>2 bus. days</td>
+        <td>Oracle ERP</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>CFO Sign-off (if &gt;$50k)</td>
+        <td>CFO Office</td>
+        <td>Validated CapEx Form + ROI analysis</td>
+        <td>CFO approval / rejection</td>
+        <td>3 bus. days</td>
+        <td>Oracle ERP</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>VC / Council Approval (if &gt;$250k)</td>
+        <td>Vice-Chancellor</td>
+        <td>CFO-approved request, strategic alignment doc</td>
+        <td>VC approval / deferral</td>
+        <td>5 bus. days</td>
+        <td>Board Portal</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>Issue Purchase Order</td>
+        <td>Procurement</td>
+        <td>Approved CapEx Form</td>
+        <td>PO Number, vendor notification</td>
+        <td>1 bus. day</td>
+        <td>Oracle ERP</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════
+     6. DATA FIELDS
+════════════════════════════════════════ -->
+<section>
+  <h2>6. Required Data Fields / 必須入力項目</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Field Name</th>
+        <th>Type</th>
+        <th>Required</th>
+        <th>Validation Rule</th>
+        <th>Example</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Request ID</td>
+        <td>String (auto)</td>
+        <td class="td-center"><span class="badge badge-approved">Auto</span></td>
+        <td>System-generated, unique</td>
+        <td>CAPEX-2024-0087</td>
+      </tr>
+      <tr>
+        <td>Request Date</td>
+        <td>Date</td>
+        <td class="td-center"><span class="badge badge-approved">Y</span></td>
+        <td>Not future-dated</td>
+        <td>2024-11-01</td>
+      </tr>
+      <tr>
+        <td>Requester Name &amp; ID</td>
+        <td>String</td>
+        <td class="td-center"><span class="badge badge-approved">Y</span></td>
+        <td>Active MQ employee</td>
+        <td>J. Smith (44501)</td>
+      </tr>
+      <tr>
+        <td>Faculty / Cost Centre</td>
+        <td>Lookup</td>
+        <td class="td-center"><span class="badge badge-approved">Y</span></td>
+        <td>Valid Oracle cost centre code</td>
+        <td>FOBE-CC-1240</td>
+      </tr>
+      <tr>
+        <td>Asset Category</td>
+        <td>Lookup</td>
+        <td class="td-center"><span class="badge badge-approved">Y</span></td>
+        <td>IT / Furniture / Plant &amp; Equipment / Other</td>
+        <td>IT Equipment</td>
+      </tr>
+      <tr>
+        <td>Requested Amount (AUD)</td>
+        <td>Decimal</td>
+        <td class="td-center"><span class="badge badge-approved">Y</span></td>
+        <td>&gt; 0, max 4 decimal places</td>
+        <td>42,500.00</td>
+      </tr>
+      <tr>
+        <td>Business Justification</td>
+        <td>Text (max 500 chars)</td>
+        <td class="td-center"><span class="badge badge-approved">Y</span></td>
+        <td>Min 50 characters</td>
+        <td>Replacement of EOL servers…</td>
+      </tr>
+      <tr>
+        <td>Vendor Quote Attached</td>
+        <td>Boolean / File</td>
+        <td class="td-center"><span class="badge badge-review">Cond.</span></td>
+        <td>Required if amount &gt; $5,000</td>
+        <td>quote_dell_2024.pdf</td>
+      </tr>
+      <tr>
+        <td>Strategic Alignment</td>
+        <td>Text</td>
+        <td class="td-center"><span class="badge badge-review">Cond.</span></td>
+        <td>Required if amount &gt; $50,000</td>
+        <td>Supports Digital First Strategy 2025</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════
+     7. REVISION HISTORY
+════════════════════════════════════════ -->
+<section>
+  <h2>7. Revision History / 改訂履歴</h2>
+  <table class="rev-table">
+    <thead>
+      <tr>
+        <th>Version</th>
+        <th>Date</th>
+        <th>Author</th>
+        <th>Changes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1.0</td>
+        <td>2024-06-01</td>
+        <td>CFO Office</td>
+        <td>Initial release</td>
+      </tr>
+      <tr>
+        <td>1.1</td>
+        <td>2024-09-10</td>
+        <td>Finance BP Team</td>
+        <td>Updated approval thresholds; added Procurement review requirement for &gt;$50k</td>
+      </tr>
+      <tr>
+        <td>1.2</td>
+        <td>2024-11-15</td>
+        <td>CFO Office</td>
+        <td>Added strategic alignment field; SLA revised for VC approval (5 → 5 bus. days)</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════
+     FOOTER
+════════════════════════════════════════ -->
+<footer class="doc-footer">
+  <span>© Macquarie University — Finance &amp; Corporate Services (FAKE / Practice Document)</span>
+  <span>MQ-CF-BPD-2024-001 v1.2</span>
+</footer>
+
+<!-- ═══════════════════════════════════════
+     INTERACTIVE SCRIPT
+════════════════════════════════════════ -->
+<script>
+  function formatAUD(n) {
+    return '$' + Number(n).toLocaleString('en-AU');
+  }
+
+  function updateApproval(val) {
+    const n = parseInt(val);
+    document.getElementById('slider-display').textContent = formatAUD(n);
+
+    let levels = [];
+    let color  = '';
+
+    if (n <= 10000) {
+      levels = ['Budget Manager'];
+      color  = '#E8F5E9';
+    } else if (n <= 50000) {
+      levels = ['Budget Manager', 'Finance BP'];
+      color  = '#E3F2FD';
+    } else if (n <= 250000) {
+      levels = ['Budget Manager', 'Finance BP', 'CFO', '+ Procurement Review'];
+      color  = '#FFF3E0';
+    } else {
+      levels = ['Budget Manager', 'Finance BP', 'CFO', 'Vice-Chancellor', '+ Procurement Review (mandatory)'];
+      color  = '#FCE4EC';
+    }
+
+    const el = document.getElementById('approval-result');
+    el.style.background = color;
+    el.style.border = '1px solid #ddd';
+    el.innerHTML =
+      '<strong>必要な承認者：</strong> ' + levels.join(' → ');
+  }
+
+  updateApproval(25000);
+</script>
+
+</body>
+</html>
